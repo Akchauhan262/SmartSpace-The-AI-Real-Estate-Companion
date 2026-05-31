@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartSpace — AI Real Estate Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold2:#E8C97A;--dark:#0A0A0F;--dark2:#111118;--dark3:#1A1A24;
+  --surface:#1E1E2E;--surface2:#252535;--surface3:#2D2D40;
+  --text:#F0EDE8;--text2:#A89F95;--text3:#6B6575;
+  --accent:#7B5EA7;--accent2:#9B7EC8;--teal:#2EBFA5;--coral:#E8714A;
+  --green:#3DBF7F;--blue:#4A9EE8;
+  font-family:'Syne',sans-serif;
+}
+body{background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+.nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid rgba(255,255,255,.06);position:sticky;top:0;z-index:100;background:rgba(10,10,15,.92);backdrop-filter:blur(12px)}
+.logo{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--gold);letter-spacing:-.02em}
+.logo span{color:var(--text);font-style:italic}
+.nav-tabs{display:flex;gap:.25rem;background:var(--surface);padding:.3rem;border-radius:12px;border:1px solid rgba(255,255,255,.06)}
+.tab-btn{padding:.5rem 1.1rem;border:none;background:transparent;color:var(--text2);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;border-radius:8px;transition:all .2s;white-space:nowrap;letter-spacing:.03em;text-transform:uppercase}
+.tab-btn.active{background:var(--gold);color:#0A0A0F}
+.nbadge{background:var(--coral);color:#fff;font-size:.6rem;padding:.15rem .4rem;border-radius:20px;margin-left:.35rem;font-weight:700}
+
+.hero{padding:3rem 2rem 2rem;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(201,168,76,.08),transparent 70%)}
+.hero-tag{display:inline-flex;align-items:center;gap:.5rem;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);color:var(--gold2);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.4rem 1rem;border-radius:30px;margin-bottom:1.5rem}
+.hero-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.8)}}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;letter-spacing:-.02em;margin-bottom:.8rem}
+.hero h1 em{color:var(--gold);font-style:italic}
+.hero p{color:var(--text2);font-size:.95rem;font-family:'Inter',sans-serif;max-width:500px;margin:0 auto 2rem;line-height:1.6}
+.hero-stats{display:flex;gap:2rem;justify-content:center;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-num{font-size:1.8rem;font-weight:800;color:var(--gold);line-height:1}
+.stat-label{font-size:.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-top:.2rem}
+
+.panel{display:none;padding:1.5rem 2rem 2rem;animation:fadeIn .3s ease}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* MARKET */
+.market-grid{display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start}
+.map-container{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:16px;overflow:hidden;position:relative}
+.map-svg-wrap{width:100%;height:430px;position:relative}
+.map-svg-wrap svg{width:100%;height:100%}
+.map-overlay{position:absolute;top:1rem;left:1rem;display:flex;flex-direction:column;gap:.4rem;z-index:10}
+.map-filter{background:rgba(10,10,15,.85);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:.4rem .85rem;font-size:.72rem;color:var(--text2);cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;transition:all .2s}
+.map-filter.active,.map-filter:hover{background:var(--gold);color:#000;border-color:var(--gold)}
+.map-legend{position:absolute;bottom:1rem;right:1rem;background:rgba(10,10,15,.88);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:.75rem 1rem;font-size:.7rem;color:var(--text2)}
+.map-legend h4{color:var(--text);font-size:.73rem;margin-bottom:.5rem;font-weight:700}
+.legend-item{display:flex;align-items:center;gap:.5rem;margin:.25rem 0}
+.legend-dot{width:9px;height:9px;border-radius:50%}
+.market-sidebar{display:flex;flex-direction:column;gap:1rem}
+.section-label{font-size:.65rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem}
+.city-card{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1.25rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.city-card:hover,.city-card.selected{border-color:var(--gold);background:var(--surface2)}
+.city-name{font-size:.95rem;font-weight:700;margin-bottom:.2rem}
+.city-meta{font-size:.72rem;color:var(--text3);font-family:'Inter',sans-serif;margin-bottom:.75rem}
+.city-metrics{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.metric{background:var(--dark3);border-radius:7px;padding:.45rem .7rem}
+.metric-val{font-size:.95rem;font-weight:800;line-height:1}
+.metric-key{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-top:.12rem}
+.trend-up{color:var(--green)}.trend-dn{color:var(--coral)}
+.ai-insight{background:linear-gradient(135deg,rgba(123,94,167,.15),rgba(46,191,165,.08));border:1px solid rgba(123,94,167,.3);border-radius:14px;padding:1.25rem}
+.ai-header{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.ai-icon{width:28px;height:28px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.ai-title{font-size:.78rem;font-weight:700;color:var(--accent2)}
+.ai-text{font-size:.76rem;line-height:1.65;color:var(--text2);font-family:'Inter',sans-serif}
+.ai-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.75rem}
+.chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:.3rem .7rem;font-size:.67rem;color:var(--text2);cursor:pointer;transition:all .2s;font-weight:600}
+.chip:hover{background:rgba(201,168,76,.15);border-color:var(--gold);color:var(--gold)}
+
+/* MATCH */
+.match-hero{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:2rem;margin-bottom:1.5rem;position:relative;overflow:hidden}
+.match-hero::after{content:'⌂';position:absolute;right:2rem;top:50%;transform:translateY(-50%);font-size:5rem;opacity:.04;line-height:1}
+.match-hero h2{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--gold);margin-bottom:.4rem}
+.match-hero p{font-size:.8rem;color:var(--text2);font-family:'Inter',sans-serif}
+.match-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem}
+.form-group{display:flex;flex-direction:column;gap:.4rem}
+.form-group label{font-size:.65rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text3)}
+.form-input,.form-select{background:var(--dark3);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:.65rem 1rem;color:var(--text);font-family:'Syne',sans-serif;font-size:.82rem;outline:none;transition:border-color .2s;width:100%}
+.form-input:focus,.form-select:focus{border-color:var(--gold)}
+.form-select option{background:var(--dark3)}
+.btn-primary{background:var(--gold);color:#0A0A0F;border:none;border-radius:12px;padding:.8rem 1.8rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:800;cursor:pointer;transition:all .2s;letter-spacing:.03em;text-transform:uppercase}
+.btn-primary:hover{background:var(--gold2);transform:translateY(-1px)}
+.btn-secondary{background:transparent;border:1px solid rgba(255,255,255,.15);color:var(--text2);border-radius:12px;padding:.8rem 1.8rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+.pair-card{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:16px;overflow:hidden;margin-bottom:1rem;transition:all .2s}
+.pair-card:hover{border-color:rgba(201,168,76,.35)}
+.pair-header{background:var(--surface2);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.pair-title{font-size:.88rem;font-weight:700}
+.pair-score{background:var(--gold);color:#000;font-size:.73rem;font-weight:800;padding:.28rem .75rem;border-radius:20px}
+.pair-body{padding:1.25rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pair-prop{background:var(--dark3);border-radius:10px;padding:1rem}
+.prop-badge{font-size:.58rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:.18rem .55rem;border-radius:20px;display:inline-block;margin-bottom:.45rem}
+.badge-home{background:rgba(46,191,165,.15);color:var(--teal)}
+.badge-office{background:rgba(74,158,232,.15);color:var(--blue)}
+.prop-name{font-size:.85rem;font-weight:700;margin-bottom:.18rem}
+.prop-area{font-size:.7rem;color:var(--text3);font-family:'Inter',sans-serif}
+.prop-price{font-size:.98rem;font-weight:800;color:var(--gold);margin:.45rem 0}
+.prop-tags{display:flex;flex-wrap:wrap;gap:.3rem}
+.prop-tag{background:rgba(255,255,255,.06);font-size:.6rem;padding:.18rem .48rem;border-radius:6px;color:var(--text3)}
+.commute-bar{background:var(--dark3);border-radius:10px;padding:.9rem 1.5rem;margin:0 1.25rem 1.25rem;display:flex;align-items:center;gap:1rem}
+.commute-info{flex:1}
+.commute-route{font-size:.76rem;font-weight:600;color:var(--text)}
+.commute-time{font-size:.7rem;color:var(--text3);font-family:'Inter',sans-serif;margin-top:.15rem}
+.commute-pill{background:rgba(61,191,127,.15);color:var(--green);font-size:.7rem;font-weight:700;padding:.28rem .75rem;border-radius:20px;border:1px solid rgba(61,191,127,.3);white-space:nowrap}
+.loading-bar{height:3px;background:var(--dark3);border-radius:2px;overflow:hidden;margin-top:.75rem}
+.loading-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--teal));width:0%;transition:width .3s;border-radius:2px}
+
+/* LISTING */
+.listing-layout{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.upload-zone{background:var(--surface);border:2px dashed rgba(201,168,76,.25);border-radius:16px;padding:2rem;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.upload-zone:hover{border-color:var(--gold);background:rgba(201,168,76,.03)}
+.upload-icon{font-size:2rem;margin-bottom:.6rem;opacity:.5}
+.upload-title{font-size:.88rem;font-weight:700;margin-bottom:.2rem}
+.upload-sub{font-size:.72rem;color:var(--text3);font-family:'Inter',sans-serif}
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+.photo-thumb{background:var(--dark3);border-radius:8px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--text3);cursor:pointer;transition:all .2s;border:1px solid rgba(255,255,255,.06)}
+.photo-thumb:hover{border-color:var(--gold)}
+.voice-zone{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:1.25rem;margin-top:1rem}
+.voice-btn{width:58px;height:58px;background:var(--coral);border-radius:50%;border:none;font-size:1.3rem;cursor:pointer;margin:.5rem auto 1rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.voice-btn.recording{animation:sonar 1.5s infinite;background:#e83a1c}
+@keyframes sonar{0%{box-shadow:0 0 0 0 rgba(232,113,74,.6)}70%{box-shadow:0 0 0 18px rgba(232,113,74,0)}100%{box-shadow:0 0 0 0 rgba(232,113,74,0)}}
+.voice-transcript{background:var(--dark3);border-radius:10px;padding:.85rem 1rem;font-size:.76rem;color:var(--text2);font-family:'Inter',sans-serif;line-height:1.6;min-height:75px;margin-top:.75rem;border:1px solid rgba(255,255,255,.06)}
+.lang-toggle{display:flex;gap:.4rem;margin-bottom:.75rem}
+.lang-btn{flex:1;padding:.38rem;background:var(--dark3);border:1px solid rgba(255,255,255,.1);border-radius:7px;color:var(--text2);font-family:'Syne',sans-serif;font-size:.73rem;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.lang-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.generated-listing{background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:1.5rem}
+.listing-title{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--text);line-height:1.2;margin-bottom:.45rem}
+.listing-price{font-size:1.35rem;font-weight:800;color:var(--gold);margin-bottom:.65rem}
+.listing-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.85rem}
+.listing-desc{font-size:.78rem;line-height:1.72;color:var(--text2);font-family:'Inter',sans-serif}
+.listing-features{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.85rem}
+.feat{display:flex;align-items:center;gap:.45rem;font-size:.73rem;color:var(--text2);font-family:'Inter',sans-serif}
+.gen-actions{display:flex;gap:.65rem;margin-top:1rem;flex-wrap:wrap}
+
+/* CHAT */
+.chat-panel{position:fixed;bottom:2rem;right:2rem;z-index:200}
+.chat-toggle{width:50px;height:50px;background:var(--gold);border-radius:50%;border:none;font-size:1.2rem;cursor:pointer;box-shadow:0 4px 20px rgba(201,168,76,.4);transition:all .2s}
+.chat-toggle:hover{transform:scale(1.05)}
+.chat-box{position:absolute;bottom:62px;right:0;width:310px;background:var(--surface);border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);display:none;flex-direction:column}
+.chat-box.open{display:flex}
+.chat-head{background:var(--dark3);padding:.85rem 1.1rem;display:flex;align-items:center;gap:.65rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.chat-avatar{width:30px;height:30px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0}
+.chat-headname{font-size:.82rem;font-weight:700}
+.chat-status{font-size:.62rem;color:var(--green);margin-top:.08rem}
+.chat-msgs{height:210px;overflow-y:auto;padding:.85rem;display:flex;flex-direction:column;gap:.65rem}
+.chat-msgs::-webkit-scrollbar{width:3px}
+.chat-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.msg{max-width:88%;font-size:.75rem;line-height:1.55;font-family:'Inter',sans-serif;padding:.55rem .85rem;border-radius:11px}
+.msg.bot{background:var(--dark3);color:var(--text);border-radius:11px 11px 11px 2px}
+.msg.user{background:var(--gold);color:#000;align-self:flex-end;border-radius:11px 11px 2px 11px}
+.chat-input-row{display:flex;gap:.4rem;padding:.65rem}
+.chat-input{flex:1;background:var(--dark3);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:.5rem .8rem;color:var(--text);font-family:'Inter',sans-serif;font-size:.75rem;outline:none}
+.chat-send{background:var(--gold);border:none;border-radius:9px;width:34px;height:34px;cursor:pointer;font-size:.85rem;transition:all .2s;color:#000;flex-shrink:0}
+.chat-send:hover{background:var(--gold2)}
+
+@media(max-width:900px){
+  .market-grid{grid-template-columns:1fr}
+  .listing-layout{grid-template-columns:1fr}
+  .match-form{grid-template-columns:1fr}
+  .pair-body{grid-template-columns:1fr}
+  .nav-tabs{gap:.1rem}
+  .tab-btn{padding:.4rem .7rem;font-size:.7rem}
+}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">Smart<span>Space</span></div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('market',this)">📊 Market Intel</button>
+    <button class="tab-btn" onclick="switchTab('match',this)">🏠 Matchmaker<span class="nbadge">AI</span></button>
+    <button class="tab-btn" onclick="switchTab('listing',this)">✨ List Generator</button>
+  </div>
+  <div style="font-size:.7rem;color:var(--text3);font-weight:600">Delhi NCR • Live</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag"><span class="hero-dot"></span> AI-Powered Real Estate Platform</div>
+  <h1>Your Digital <em>Realtor,</em><br>Reimagined for India</h1>
+  <p>City-wide market intelligence, lifestyle-aware property pairing, and AI-generated listings — all in one platform.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">2.4L+</div><div class="stat-label">Listings Indexed</div></div>
+    <div class="stat"><div class="stat-num">98%</div><div class="stat-label">Match Accuracy</div></div>
+    <div class="stat"><div class="stat-num">47</div><div class="stat-label">Micro-Markets</div></div>
+    <div class="stat"><div class="stat-num">3s</div><div class="stat-label">Avg. Listing Time</div></div>
+  </div>
+</div>
+
+<!-- MARKET PANEL -->
+<div class="panel active" id="panel-market">
+  <div class="market-grid">
+    <div class="map-container">
+      <div class="map-svg-wrap">
+        <svg viewBox="0 0 600 430" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="heat1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#C9A84C" stop-opacity=".65"/><stop offset="100%" stop-color="#C9A84C" stop-opacity="0"/></radialGradient>
+            <radialGradient id="heat2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#E8714A" stop-opacity=".6"/><stop offset="100%" stop-color="#E8714A" stop-opacity="0"/></radialGradient>
+            <radialGradient id="heat3" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2EBFA5" stop-opacity=".55"/><stop offset="100%" stop-color="#2EBFA5" stop-opacity="0"/></radialGradient>
+            <radialGradient id="heat4" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#7B5EA7" stop-opacity=".55"/><stop offset="100%" stop-color="#7B5EA7" stop-opacity="0"/></radialGradient>
+            <radialGradient id="heat5" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4A9EE8" stop-opacity=".5"/><stop offset="100%" stop-color="#4A9EE8" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="600" height="430" fill="#0F0F1A"/>
+          <g stroke="#1A1A2A" stroke-width="10" fill="none">
+            <line x1="0" y1="215" x2="600" y2="215"/>
+            <line x1="300" y1="0" x2="300" y2="430"/>
+            <line x1="0" y1="0" x2="600" y2="430"/>
+            <line x1="600" y1="0" x2="0" y2="430"/>
+          </g>
+          <g stroke="#141420" stroke-width="5" fill="none">
+            <line x1="150" y1="0" x2="150" y2="430"/>
+            <line x1="450" y1="0" x2="450" y2="430"/>
+            <line x1="0" y1="143" x2="600" y2="143"/>
+            <line x1="0" y1="287" x2="600" y2="287"/>
+          </g>
+          <!-- Heat zones -->
+          <ellipse cx="300" cy="215" rx="95" ry="75" fill="url(#heat1)" opacity=".9"/>
+          <ellipse cx="115" cy="143" rx="72" ry="58" fill="url(#heat2)" opacity=".85"/>
+          <ellipse cx="462" cy="305" rx="80" ry="62" fill="url(#heat3)" opacity=".85"/>
+          <ellipse cx="455" cy="130" rx="68" ry="52" fill="url(#heat4)" opacity=".8"/>
+          <ellipse cx="138" cy="328" rx="72" ry="58" fill="url(#heat5)" opacity=".8"/>
+          <!-- Connaught Place -->
+          <g onclick="selectZone('cp')" style="cursor:pointer">
+            <circle cx="300" cy="215" r="22" fill="rgba(201,168,76,.12)" stroke="#C9A84C" stroke-width="1.5"/>
+            <circle cx="300" cy="215" r="6" fill="#C9A84C"/>
+            <circle cx="300" cy="215" r="10" fill="none" stroke="#C9A84C" stroke-width="1" opacity=".5"><animate attributeName="r" values="6;18;6" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="2.5s" repeatCount="indefinite"/></circle>
+            <rect x="266" y="190" width="68" height="19" rx="5" fill="rgba(201,168,76,.92)"/>
+            <text x="300" y="204" text-anchor="middle" fill="#000" font-size="8.5" font-family="Syne" font-weight="700">₹18,500/sqft</text>
+            <text x="300" y="243" text-anchor="middle" fill="#E8C97A" font-size="9" font-family="Syne" font-weight="700">Connaught Place</text>
+          </g>
+          <!-- Hauz Khas -->
+          <g onclick="selectZone('hk')" style="cursor:pointer">
+            <circle cx="115" cy="143" r="16" fill="rgba(232,113,74,.14)" stroke="#E8714A" stroke-width="1.5"/>
+            <circle cx="115" cy="143" r="5" fill="#E8714A"/>
+            <rect x="81" y="118" width="68" height="19" rx="5" fill="rgba(232,113,74,.9)"/>
+            <text x="115" y="132" text-anchor="middle" fill="#fff" font-size="8.5" font-family="Syne" font-weight="700">₹14,200/sqft</text>
+            <text x="115" y="170" text-anchor="middle" fill="#E8714A" font-size="9" font-family="Syne" font-weight="700">Hauz Khas</text>
+          </g>
+          <!-- Noida -->
+          <g onclick="selectZone('noida')" style="cursor:pointer">
+            <circle cx="462" cy="305" r="16" fill="rgba(46,191,165,.14)" stroke="#2EBFA5" stroke-width="1.5"/>
+            <circle cx="462" cy="305" r="5" fill="#2EBFA5"/>
+            <rect x="428" y="280" width="68" height="19" rx="5" fill="rgba(46,191,165,.9)"/>
+            <text x="462" y="294" text-anchor="middle" fill="#000" font-size="8.5" font-family="Syne" font-weight="700">₹9,800/sqft</text>
+            <text x="462" y="333" text-anchor="middle" fill="#2EBFA5" font-size="9" font-family="Syne" font-weight="700">Noida Sec 62</text>
+          </g>
+          <!-- DLF Gurgaon -->
+          <g onclick="selectZone('gurgaon')" style="cursor:pointer">
+            <circle cx="455" cy="130" r="16" fill="rgba(123,94,167,.14)" stroke="#7B5EA7" stroke-width="1.5"/>
+            <circle cx="455" cy="130" r="5" fill="#7B5EA7"/>
+            <rect x="421" y="105" width="68" height="19" rx="5" fill="rgba(123,94,167,.9)"/>
+            <text x="455" y="119" text-anchor="middle" fill="#fff" font-size="8.5" font-family="Syne" font-weight="700">₹12,600/sqft</text>
+            <text x="455" y="158" text-anchor="middle" fill="#9B7EC8" font-size="9" font-family="Syne" font-weight="700">DLF Gurugram</text>
+          </g>
+          <!-- Dwarka -->
+          <g onclick="selectZone('dwarka')" style="cursor:pointer">
+            <circle cx="138" cy="328" r="16" fill="rgba(74,158,232,.14)" stroke="#4A9EE8" stroke-width="1.5"/>
+            <circle cx="138" cy="328" r="5" fill="#4A9EE8"/>
+            <rect x="104" y="303" width="68" height="19" rx="5" fill="rgba(74,158,232,.9)"/>
+            <text x="138" y="317" text-anchor="middle" fill="#fff" font-size="8.5" font-family="Syne" font-weight="700">₹7,400/sqft</text>
+            <text x="138" y="356" text-anchor="middle" fill="#4A9EE8" font-size="9" font-family="Syne" font-weight="700">Dwarka</text>
+          </g>
+          <!-- Metro line indicator -->
+          <g opacity=".25">
+            <polyline points="115,143 200,200 300,215 380,280" stroke="#FFFF00" stroke-width="2" stroke-dasharray="5,4" fill="none"/>
+            <polyline points="300,215 380,165 455,130" stroke="#6600CC" stroke-width="2" stroke-dasharray="5,4" fill="none"/>
+          </g>
+          <text x="300" y="422" text-anchor="middle" fill="rgba(255,255,255,.2)" font-size="8" font-family="Inter">Delhi NCR Heat Map — Click zones to explore</text>
+        </svg>
+      </div>
+      <div class="map-overlay">
+        <button class="map-filter active" onclick="setFilter(this)">🔴 Price Heat</button>
+        <button class="map-filter" onclick="setFilter(this)">📈 Appreciation</button>
+        <button class="map-filter" onclick="setFilter(this)">🏗️ Supply</button>
+        <button class="map-filter" onclick="setFilter(this)">🚇 Metro Access</button>
+      </div>
+      <div class="map-legend">
+        <h4>Price / sqft</h4>
+        <div class="legend-item"><div class="legend-dot" style="background:#E8714A"></div> ₹14K–18K Premium</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#C9A84C"></div> ₹11K–14K Mid-High</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2EBFA5"></div> ₹8K–11K Mid</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4A9EE8"></div> ₹5K–8K Value</div>
+      </div>
+    </div>
+
+    <div class="market-sidebar">
+      <div>
+        <div class="section-label">Top Markets</div>
+        <div class="city-card selected" id="card-cp" onclick="selectZone('cp')">
+          <div class="city-name">Connaught Place</div>
+          <div class="city-meta">Central Delhi • Commercial Hub</div>
+          <div class="city-metrics">
+            <div class="metric"><div class="metric-val trend-up">+12.4%</div><div class="metric-key">Annual Growth</div></div>
+            <div class="metric"><div class="metric-val">₹18.5K</div><div class="metric-key">Per Sqft</div></div>
+            <div class="metric"><div class="metric-val">94/100</div><div class="metric-key">Demand Score</div></div>
+            <div class="metric"><div class="metric-val trend-dn">Low</div><div class="metric-key">Supply</div></div>
+          </div>
+        </div>
+        <div class="city-card" id="card-hk" onclick="selectZone('hk')" style="margin-top:.7rem">
+          <div class="city-name">Hauz Khas</div>
+          <div class="city-meta">South Delhi • Lifestyle Zone</div>
+          <div class="city-metrics">
+            <div class="metric"><div class="metric-val trend-up">+9.1%</div><div class="metric-key">Annual Growth</div></div>
+            <div class="metric"><div class="metric-val">₹14.2K</div><div class="metric-key">Per Sqft</div></div>
+          </div>
+        </div>
+        <div class="city-card" id="card-gurgaon" onclick="selectZone('gurgaon')" style="margin-top:.7rem">
+          <div class="city-name">DLF Cyber City</div>
+          <div class="city-meta">Gurugram • IT Corridor</div>
+          <div class="city-metrics">
+            <div class="metric"><div class="metric-val trend-up">+15.7%</div><div class="metric-key">Annual Growth</div></div>
+            <div class="metric"><div class="metric-val">₹12.6K</div><div class="metric-key">Per Sqft</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ai-insight">
+        <div class="ai-header">
+          <div class="ai-icon">🤖</div>
+          <div><div class="ai-title">SmartSpace AI Insight</div></div>
+        </div>
+        <div class="ai-text" id="ai-insight-text">
+          <strong style="color:var(--gold2)">Connaught Place</strong> shows a high demand-supply mismatch. With a 94/100 demand score but critically low inventory, prices are expected to rise <strong>8–14%</strong> in the next 12 months. Metro connectivity (Blue + Yellow lines) further boosts long-term value. Ideal for <em>capital appreciation</em> investors.
+        </div>
+        <div class="ai-chips">
+          <span class="chip" onclick="askAI('What are the best areas for first-time buyers in Delhi?')">🏠 First-time buyer zones</span>
+          <span class="chip" onclick="askAI('Which areas give best rental yield in NCR?')">💰 Rental yield picks</span>
+          <span class="chip" onclick="askAI('Compare Noida vs Gurugram for IT professionals')">🔍 Noida vs Gurugram</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MATCHMAKER PANEL -->
+<div class="panel" id="panel-match">
+  <div class="match-hero">
+    <h2>Lifestyle-Aware Property Pairing</h2>
+    <p>Tell us where you work and how you live — AI finds the perfect home + office combo with real commute data.</p>
+    <div class="match-form">
+      <div class="form-group">
+        <label>Your Workplace Area</label>
+        <select class="form-select" id="work-area">
+          <option>Cyber City, Gurugram</option>
+          <option>Connaught Place, Delhi</option>
+          <option>Noida Sector 62</option>
+          <option>Saket, Delhi</option>
+          <option>Okhla Industrial Area</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Max Commute Time</label>
+        <select class="form-select">
+          <option>30 minutes</option>
+          <option>45 minutes</option>
+          <option>60 minutes</option>
+          <option>90 minutes</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Monthly Budget (₹)</label>
+        <input class="form-input" type="text" value="1,20,000"/>
+      </div>
+      <div class="form-group">
+        <label>Lifestyle Preference</label>
+        <select class="form-select">
+          <option>Urban &amp; Vibrant</option>
+          <option>Quiet &amp; Suburban</option>
+          <option>Green &amp; Peaceful</option>
+          <option>Luxury &amp; Premium</option>
+        </select>
+      </div>
+      <div class="form-group" style="grid-column:1/-1;display:flex;gap:.65rem">
+        <button class="btn-primary" onclick="runMatch()">🔍 Find My Perfect Pair</button>
+        <button class="btn-secondary" onclick="document.getElementById('match-results').style.display='none'">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="match-loading" style="display:none;text-align:center;padding:2rem">
+    <div style="font-size:2rem;margin-bottom:.5rem;animation:spin 1s linear infinite">⚙️</div>
+    <div style="color:var(--text2);font-size:.82rem">AI analyzing 2.4L+ listings and live traffic data…</div>
+    <div class="loading-bar" style="max-width:280px;margin:.7rem auto 0"><div class="loading-fill" id="load-fill"></div></div>
+  </div>
+
+  <div id="match-results" style="display:none">
+    <div class="section-label" style="margin-bottom:1rem">🎯 Top Matched Pairs — Ranked by Lifestyle Fit</div>
+    <div class="pair-card">
+      <div class="pair-header">
+        <div class="pair-title">✨ Premium Urban Combo</div>
+        <div class="pair-score">98% Match</div>
+      </div>
+      <div class="pair-body">
+        <div class="pair-prop">
+          <span class="prop-badge badge-home">🏠 Home</span>
+          <div class="prop-name">Vasant Kunj, Sector C</div>
+          <div class="prop-area">South Delhi • 3 BHK • 1,650 sqft</div>
+          <div class="prop-price">₹75,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">Metro Nearby</span><span class="prop-tag">Gated Society</span><span class="prop-tag">Park View</span></div>
+        </div>
+        <div class="pair-prop">
+          <span class="prop-badge badge-office">💼 Office</span>
+          <div class="prop-name">Cyber Hub Tower B</div>
+          <div class="prop-area">Gurugram • 280 sqft • Managed</div>
+          <div class="prop-price">₹42,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">LEED Certified</span><span class="prop-tag">24/7 Access</span><span class="prop-tag">Cafeteria</span></div>
+        </div>
+      </div>
+      <div class="commute-bar">
+        <div style="font-size:1.1rem">🚇</div>
+        <div class="commute-info">
+          <div class="commute-route">Vasant Kunj → Cyber Hub via Yellow Line</div>
+          <div class="commute-time">Peak: 28 min | Off-peak: 22 min | 14.2 km</div>
+        </div>
+        <div class="commute-pill">✓ Under 30 min</div>
+      </div>
+    </div>
+    <div class="pair-card">
+      <div class="pair-header">
+        <div class="pair-title">🌿 Green &amp; Balanced</div>
+        <div class="pair-score">91% Match</div>
+      </div>
+      <div class="pair-body">
+        <div class="pair-prop">
+          <span class="prop-badge badge-home">🏠 Home</span>
+          <div class="prop-name">DLF Phase 5, Sohna Rd</div>
+          <div class="prop-area">Gurugram • 3 BHK • 2,100 sqft</div>
+          <div class="prop-price">₹65,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">Club House</span><span class="prop-tag">Pool</span><span class="prop-tag">Green Belt</span></div>
+        </div>
+        <div class="pair-prop">
+          <span class="prop-badge badge-office">💼 Office</span>
+          <div class="prop-name">Unitech Cyber Park</div>
+          <div class="prop-area">Gurugram • 350 sqft • Traditional</div>
+          <div class="prop-price">₹38,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">Parking</span><span class="prop-tag">Power Backup</span><span class="prop-tag">Security</span></div>
+        </div>
+      </div>
+      <div class="commute-bar">
+        <div style="font-size:1.1rem">🚗</div>
+        <div class="commute-info">
+          <div class="commute-route">DLF Phase 5 → Unitech Cyber Park by Car</div>
+          <div class="commute-time">Peak: 18 min | Off-peak: 12 min | 6.8 km</div>
+        </div>
+        <div class="commute-pill">✓ 18 min drive</div>
+      </div>
+    </div>
+    <div class="pair-card">
+      <div class="pair-header">
+        <div class="pair-title">💎 Value-Smart Pick</div>
+        <div class="pair-score">84% Match</div>
+      </div>
+      <div class="pair-body">
+        <div class="pair-prop">
+          <span class="prop-badge badge-home">🏠 Home</span>
+          <div class="prop-name">Dwarka Sector 12</div>
+          <div class="prop-area">West Delhi • 3 BHK • 1,800 sqft</div>
+          <div class="prop-price">₹45,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">Metro Blue Line</span><span class="prop-tag">Spacious</span><span class="prop-tag">Family Zone</span></div>
+        </div>
+        <div class="pair-prop">
+          <span class="prop-badge badge-office">💼 Office</span>
+          <div class="prop-name">World Trade Tower, Noida</div>
+          <div class="prop-area">Noida Sec 16 • 200 sqft • Co-work</div>
+          <div class="prop-price">₹28,000 / mo</div>
+          <div class="prop-tags"><span class="prop-tag">Metro Adjacent</span><span class="prop-tag">Flex Hours</span><span class="prop-tag">Rooftop</span></div>
+        </div>
+      </div>
+      <div class="commute-bar">
+        <div style="font-size:1.1rem">🚇</div>
+        <div class="commute-info">
+          <div class="commute-route">Dwarka → Noida via Blue Line (direct)</div>
+          <div class="commute-time">Peak: 42 min | Off-peak: 35 min | 22.5 km</div>
+        </div>
+        <div class="commute-pill">💰 Saves ₹47K/mo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LISTING PANEL -->
+<div class="panel" id="panel-listing">
+  <div class="section-label" style="margin-bottom:1.25rem">🪄 AI Listing Generator — Photos + Voice Notes</div>
+  <div class="listing-layout">
+    <div>
+      <div class="upload-zone" onclick="simulateUpload()">
+        <div class="upload-icon">📸</div>
+        <div class="upload-title">Drop property photos here</div>
+        <div class="upload-sub">AI detects rooms, amenities &amp; furnishing automatically</div>
+        <div class="upload-grid" id="photo-grid">
+          <div class="photo-thumb" id="ph1">🏠</div>
+          <div class="photo-thumb" id="ph2">🛋️</div>
+          <div class="photo-thumb" id="ph3">🪟</div>
+          <div class="photo-thumb" id="ph4">🚿</div>
+        </div>
+      </div>
+      <div class="voice-zone">
+        <div class="section-label">🎙️ Voice Description</div>
+        <div class="lang-toggle">
+          <button class="lang-btn active" onclick="setLang('en',this)">🇬🇧 English</button>
+          <button class="lang-btn" onclick="setLang('hi',this)">🇮🇳 Hindi</button>
+        </div>
+        <div style="text-align:center">
+          <button class="voice-btn" id="voice-btn" onclick="toggleVoice()">🎤</button>
+        </div>
+        <div class="voice-transcript" id="transcript"><span style="color:var(--text3);font-style:italic">Tap the mic to describe your property in English or Hindi…</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="generated-listing">
+        <div class="section-label">✨ AI-Generated Listing</div>
+        <div id="listing-output">
+          <div style="color:var(--text3);font-size:.78rem;font-family:'Inter',sans-serif;line-height:1.7;padding:.75rem 0">
+            Your listing appears here after you upload photos or record a voice note.<br><br>
+            AI will automatically:<br>
+            • Detect rooms, furnishing &amp; amenities from photos<br>
+            • Transcribe your voice notes (English + Hindi)<br>
+            • Generate a compelling listing description<br>
+            • Suggest optimal pricing from market data<br>
+            • Extract key features &amp; USPs
+          </div>
+        </div>
+        <div class="gen-actions">
+          <button class="btn-primary" onclick="generateListing()">✨ Generate Listing</button>
+          <button class="btn-secondary" onclick="translateListing()">🌐 हिंदी में</button>
+        </div>
+      </div>
+      <div style="margin-top:1rem;background:var(--surface);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1.25rem">
+        <div class="section-label">🔮 Demo Presets</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem">
+          <button class="chip" onclick="demoListing('luxury')">🏰 Luxury 4BHK Penthouse</button>
+          <button class="chip" onclick="demoListing('startup')">🏢 Flex Office Space</button>
+          <button class="chip" onclick="demoListing('studio')">🎨 Artist Studio</button>
+          <button class="chip" onclick="demoListing('villa')">🌳 Villa with Garden</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Chat -->
+<div class="chat-panel">
+  <div class="chat-box" id="chat-box">
+    <div class="chat-head">
+      <div class="chat-avatar">🤖</div>
+      <div>
+        <div class="chat-headname">SmartSpace AI</div>
+        <div class="chat-status">● Online — Delhi NCR expert</div>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="msg bot">Namaste! 🙏 I'm your AI realtor for Delhi NCR. Ask me about property prices, localities, investment potential, or commute times — in English or Hindi!</div>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chat-input" placeholder="Ask about Delhi real estate…" onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+  <button class="chat-toggle" onclick="toggleChat()">💬</button>
+</div>
+
+<script>
+function switchTab(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setFilter(el){
+  document.querySelectorAll('.map-filter').forEach(f=>f.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const zoneInsights={
+  cp:'<strong style="color:var(--gold2)">Connaught Place</strong> shows high demand-supply mismatch. With a 94/100 demand score and critically low inventory, prices are set to rise <strong>8–14%</strong> in the next 12 months. Metro connectivity (Blue + Yellow lines) makes it a prime long-term bet.',
+  hk:'<strong style="color:var(--gold2)">Hauz Khas</strong> blends cultural vibrancy with premium residential demand. Proximity to IIT Delhi attracts young professionals and expats, pushing <strong>rental yields to 3.8%</strong> — among the highest in South Delhi.',
+  noida:'<strong style="color:var(--gold2)">Noida Sector 62</strong> is the fastest-growing IT corridor in NCR. Noida–Greater Noida Expressway and metro expansion offer the best value for tech professionals. Expect <strong>12–18% appreciation</strong> over 3 years.',
+  gurgaon:'<strong style="color:var(--gold2)">DLF Cyber City</strong> hosts 250+ MNCs and commands top-tier residential demand. Rapid Metro and NH-48 make it prime corporate real estate. Strong <strong>expat and C-suite demand</strong> supports premium pricing.',
+  dwarka:'<strong style="color:var(--gold2)">Dwarka</strong> is NCR\'s best value play. Dwarka Expressway completion and IGI Airport proximity are set to push prices <strong>10–15% by 2026</strong>. Ideal for long-term portfolio diversification.'
+};
+
+function selectZone(z){
+  document.querySelectorAll('.city-card').forEach(c=>c.classList.remove('selected'));
+  const card=document.getElementById('card-'+z);
+  if(card)card.classList.add('selected');
+  document.getElementById('ai-insight-text').innerHTML=zoneInsights[z]||zoneInsights.cp;
+}
+
+function runMatch(){
+  document.getElementById('match-results').style.display='none';
+  document.getElementById('match-loading').style.display='block';
+  const fill=document.getElementById('load-fill');
+  let w=0;
+  const iv=setInterval(()=>{w+=Math.random()*12;if(w>95){w=95;clearInterval(iv);}fill.style.width=Math.min(w,100)+'%';},180);
+  setTimeout(()=>{
+    clearInterval(iv);fill.style.width='100%';
+    setTimeout(()=>{document.getElementById('match-loading').style.display='none';document.getElementById('match-results').style.display='block';},350);
+  },2600);
+}
+
+let recording=false,recInterval=null,currentLang='en';
+const tScripts={
+  en:["3 bedroom flat on the 10th floor, east facing, fully furnished with modular kitchen. Building has gym, swimming pool, and 24-hour security. Located 800 metres from Sector 18 Metro. Asking price 1.2 crore, open to negotiation for serious buyers.",
+      "Spacious 2 BHK in Vasant Kunj Sector C, semi-furnished, fresh paint, good cross ventilation. Society has power backup and car parking. Walking distance from DLF Promenade mall."],
+  hi:["10वीं मंज़िल पर 3 BHK फ्लैट, पूर्व दिशा में, पूरी तरह फर्नीश्ड। मॉड्यूलर किचन, जिम और स्विमिंग पूल। सेक्टर 18 मेट्रो से 800 मीटर। कीमत 1.2 करोड़, बातचीत हो सकती है।",
+      "द्वारका सेक्टर 12 में शानदार 3 BHK, गेटेड सोसाइटी, 24 घंटे सुरक्षा। 45 लाख में उपलब्ध।"]
+};
+function setLang(lang,btn){currentLang=lang;document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function toggleVoice(){
+  const btn=document.getElementById('voice-btn'),tr=document.getElementById('transcript');
+  if(!recording){
+    recording=true;btn.classList.add('recording');btn.textContent='⏹';
+    let d=0;tr.innerHTML='<span style="color:var(--coral)">● Recording</span> — listening…';
+    recInterval=setInterval(()=>{d=(d+1)%4;tr.innerHTML='<span style="color:var(--coral)">● Recording</span> — listening'+'.'.repeat(d);},400);
+    setTimeout(()=>{
+      clearInterval(recInterval);recording=false;btn.classList.remove('recording');btn.textContent='🎤';
+      const pool=tScripts[currentLang];
+      tr.textContent=pool[Math.floor(Math.random()*pool.length)];
+    },3000);
+  }else{clearInterval(recInterval);recording=false;btn.classList.remove('recording');btn.textContent='🎤';}
+}
+
+const demos={
+  luxury:{title:'Spectacular 4 BHK Penthouse — DLF Aralias, Gurugram',price:'₹4.8 Cr',tags:['Penthouse','Aravalli View','Smart Home','Vastu'],desc:'Perched on the 32nd floor with panoramic Aravalli views, this 4,800 sqft penthouse redefines luxury in NCR. Italian marble flooring, 12-ft coffered ceilings, chef\'s kitchen with Gaggenau appliances, and a wraparound terrace with private jacuzzi. Building amenities include rooftop infinity pool, concierge, valet parking, and spa.',feats:['🛏️ 4 Beds + 4 Baths','🌅 Aravalli Hill View','🏊 Private Terrace + Jacuzzi','🤖 Crestron Smart Home','🚗 3 Car Parks','🏋️ World-class Gym']},
+  startup:{title:'Premium Flex Office — Cyberhub Tower, Gurugram',price:'₹1.1 Lakh/mo',tags:['Managed Office','24/7 Access','1Gbps Fiber','Meeting Rooms'],desc:'Modern plug-and-play office suite for 15–20 person teams. Located in Cyberhub with dedicated server racks, biometric access, and two enclosed meeting pods. Common areas feature a barista station and weekly networking events. Scale up or down with 30-day notice — zero lock-in.',feats:['💻 20 Dedicated Desks','📶 1 Gbps Fiber','🔒 Biometric Entry','☕ Barista Station','🤝 2 Meeting Pods','⚡ 100% Power Backup']},
+  studio:{title:'Light-Flooded Artist Studio — Hauz Khas Village',price:'₹35,000/mo',tags:['North Light','14ft Ceilings','Artist Community','Metro Close'],desc:'A rare 900 sqft corner studio in Hauz Khas Village with 14-ft ceilings and floor-to-ceiling north-facing windows. Exposed brick, polished concrete floors, and a loft sleeping area. Steps from galleries, cafés, and the Green Park metro. Ideal for artists, architects, or anyone seeking an inspiring live-work space.',feats:['🎨 North-Light Windows','🏛️ 14-ft Ceilings','🧱 Exposed Brick','🛏️ Loft Sleeping Area','🚇 800m Metro','🖼️ Gallery District']},
+  villa:{title:'Colonial Villa with Garden — Chattarpur Farms',price:'₹2.2 Cr',tags:['Standalone Villa','600 Sqyd Plot','Staff Quarters','Quiet Lane'],desc:'A beautifully maintained 4,200 sqft colonial-style villa on a 600 sq yard corner plot in Chattarpur Farms. Original teakwood floors, arched windows, wraparound verandah, and a lushly landscaped garden with mango and jamun trees. Includes two staff quarters, 3-car garage, and a tubewell.',feats:['🌳 600 Sqyd Corner Plot','🌺 Landscaped Garden','🏛️ Teakwood Floors','🚗 3-Car Garage','👨‍👩‍👧 Staff Quarters','💧 Private Tubewell']},
+};
+let currentListingEn='',showingHi=false;
+function demoListing(type){
+  showingHi=false;const d=demos[type];
+  const html=`<div class="listing-title">${d.title}</div><div class="listing-price">${d.price}</div><div class="listing-tags">${d.tags.map(t=>`<span class="prop-tag">${t}</span>`).join('')}</div><div class="listing-desc">${d.desc}</div><div class="listing-features">${d.feats.map(f=>`<div class="feat"><span>${f.split(' ')[0]}</span><span>${f.split(' ').slice(1).join(' ')}</span></div>`).join('')}</div>`;
+  document.getElementById('listing-output').innerHTML=html;
+  currentListingEn=html;
+}
+function generateListing(){demoListing(['luxury','startup','studio','villa'][Math.floor(Math.random()*4)]);}
+function translateListing(){
+  const out=document.getElementById('listing-output');
+  if(showingHi){out.innerHTML=currentListingEn;showingHi=false;return;}
+  showingHi=true;
+  out.innerHTML=`<div class="listing-title">शानदार 4 BHK पेंटहाउस — DLF अरालियस, गुरुग्राम</div><div class="listing-price">₹4.8 करोड़</div><div class="listing-tags"><span class="prop-tag">पेंटहाउस</span><span class="prop-tag">अरावली व्यू</span><span class="prop-tag">स्मार्ट होम</span></div><div class="listing-desc">32वीं मंजिल पर स्थित यह 4,800 sqft का असाधारण पेंटहाउस अरावली की पहाड़ियों का मनमोहक दृश्य प्रस्तुत करता है। 12 फुट ऊंची छत, इतालवी संगमरमर का फर्श, निजी जकूज़ी के साथ रैपअराउंड टेरेस, और गैगेनाऊ किचन उपकरण — हर विवरण बेमिसाल है।</div><div class="listing-features"><div class="feat"><span>🛏️</span><span>4 बेड + 4 बाथ</span></div><div class="feat"><span>🌅</span><span>अरावली हिल व्यू</span></div><div class="feat"><span>🏊</span><span>प्राइवेट जकूज़ी</span></div><div class="feat"><span>🤖</span><span>स्मार्ट होम सिस्टम</span></div></div>`;
+}
+function simulateUpload(){
+  const emojis=['🛋️','🍳','🛁','🪟','🛏️','📺','🌿','🚿'];
+  document.querySelectorAll('.photo-thumb').forEach((t,i)=>{
+    setTimeout(()=>{t.style.background='rgba(201,168,76,.08)';t.style.borderColor='var(--gold)';t.textContent=emojis[i];},i*200);
+  });
+}
+
+function toggleChat(){document.getElementById('chat-box').classList.toggle('open');}
+function askAI(q){document.getElementById('chat-box').classList.add('open');document.getElementById('chat-input').value=q;sendChat();}
+const botReplies=[
+  {k:'first',r:'For first-time buyers, I recommend:\n• Dwarka Sec 12-18: ₹7,000–8,500/sqft\n• Rohini Sec 22-24: ₹6,500–7,500/sqft\n• Noida Sector 137: under ₹80L budget\n\nAll have excellent metro connectivity and strong appreciation! 🏠'},
+  {k:'rental',r:'Top rental yield zones in NCR:\n• Laxmi Nagar: 4.1% (highest!)\n• Hauz Khas: 3.8%\n• Cyber City GGN: 3.5%\n• Noida Sec 62: 3.2%\n• Saket: 3.0%\n\nLaxmi Nagar wins on yield; Hauz Khas for quality tenants. 💰'},
+  {k:'noida',r:'Noida vs Gurugram:\n\n🏢 Gurugram: ₹10K–18K/sqft, MNCs, premium lifestyle\n🏗️ Noida: ₹7K–12K/sqft, IT sector, superior metro\n\nFor IT professionals: Noida gives 30% more space for the same budget + far better metro coverage. Gurugram wins for luxury brands and expat lifestyle. 📊'},
+  {k:'invest',r:'Best investment zones 2025-26:\n1. Noida Sec 62-70: IT boom, 15%+ appreciation\n2. Dwarka Expressway: Infrastructure surge\n3. New Gurugram (Sohna Rd): 20% upside\n4. Rohini Phase IV: Emerging metro corridor\n\nWant me to do a detailed analysis? 📈'},
+];
+function sendChat(){
+  const inp=document.getElementById('chat-input'),msgs=document.getElementById('chat-msgs');
+  const text=inp.value.trim();if(!text)return;inp.value='';
+  const um=document.createElement('div');um.className='msg user';um.textContent=text;msgs.appendChild(um);
+  setTimeout(()=>{
+    const bm=document.createElement('div');bm.className='msg bot';bm.style.whiteSpace='pre-line';
+    const tl=text.toLowerCase();
+    let reply='Great question! Delhi NCR has 47 unique micro-markets. I\'d recommend exploring Dwarka Expressway for value, Noida Extension for space, or Golf Course Road in Gurugram for luxury. What\'s your specific requirement? 🎯';
+    for(const r of botReplies){if(tl.includes(r.k)){reply=r.r;break;}}
+    bm.textContent=reply;msgs.appendChild(bm);msgs.scrollTop=msgs.scrollHeight;
+  },750);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+</script>
+</body>
+</html>
